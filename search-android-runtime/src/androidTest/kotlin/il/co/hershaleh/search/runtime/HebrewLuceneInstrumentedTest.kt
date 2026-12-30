@@ -13,9 +13,12 @@ import org.gnit.lucenekmp.index.IndexWriterConfig
 import org.gnit.lucenekmp.queryparser.classic.QueryParser
 import org.gnit.lucenekmp.search.IndexSearcher
 import org.gnit.lucenekmp.store.ByteBuffersDirectory
+import org.gnit.lucenekmp.store.NIOFSDirectory
+import okio.Path.Companion.toPath
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Test
+import java.io.File
 
 class HebrewLuceneInstrumentedTest {
     @Test
@@ -59,6 +62,48 @@ class HebrewLuceneInstrumentedTest {
                 queryAnalyzer.close()
                 indexAnalyzer.close()
             }
+        }
+    }
+
+    @Test
+    fun persistsIndexToAppFilesAndReopensIt() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val indexPath = File(context.filesDir, "lucene-persistent-probe")
+        indexPath.deleteRecursively()
+
+        val indexAnalyzer = HebrewIndexingAnalyzer()
+        val queryAnalyzer = HebrewQueryAnalyzer()
+        try {
+            NIOFSDirectory(indexPath.absolutePath.toPath()).use { directory ->
+                IndexWriter(directory, IndexWriterConfig(indexAnalyzer)).use { writer ->
+                    val document = Document().apply {
+                        add(StringField("book_id", "42", Field.Store.YES))
+                        add(StringField("line_id", "4207", Field.Store.YES))
+                        add(TextField("text", "תלמוד תורה וחיפוש בספרי קודש", Field.Store.NO))
+                    }
+                    writer.addDocument(document)
+                    writer.commit()
+                }
+                assertNotNull("Lucene index files should be written", directory.listAll().firstOrNull())
+            }
+
+            // A fresh Directory instance proves the index can be reopened from app-private storage.
+            NIOFSDirectory(indexPath.absolutePath.toPath()).use { reopened ->
+                DirectoryReader.open(reopened).use { reader ->
+                    val query = requireNotNull(
+                        QueryParser("text", queryAnalyzer).parse("תלמוד")
+                    )
+                    val hits = IndexSearcher(reader).search(query, 10)
+                    assertEquals(1L, hits.totalHits.value)
+                    val stored = IndexSearcher(reader).storedFields().document(hits.scoreDocs.single().doc)
+                    assertEquals("42", stored.get("book_id"))
+                    assertEquals("4207", stored.get("line_id"))
+                }
+            }
+        } finally {
+            queryAnalyzer.close()
+            indexAnalyzer.close()
+            indexPath.deleteRecursively()
         }
     }
 }
