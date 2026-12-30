@@ -109,3 +109,13 @@ SmartiLM Nano 176M GGUF (המאגר המקורי שסומן בפרויקט) הו
 4. לבדוק גודל אינדקס, זמן יצירה, נפח אחסון וצריכת RAM על מכשיר Android, לפני החלטה על חיפוש בכל הספרייה.
 
 מקורות: [Apache Lucene system requirements](https://lucene.apache.org/core/10_5_2/SYSTEM_REQUIREMENTS.html), [lucene-kmp project](https://github.com/nehemiaharchives/lucene-kmp).
+
+
+### תוצאת ניסוי ראשון — 30.12.2026
+
+- Job `lucene-kmp-spike` הסתיים בהצלחה בריצה `52704607053` (commit `3ea44360f81ba20670ce5cf53254b739f2012bdc`).
+- Gradle הוריד וקומפל את `lucene-kmp-core`, `lucene-kmp-analysis-hebmorph` ו-`lucene-kmp-queryparser` ב-JVM 21.
+- בדיקת smoke יצרה אינדקס בזיכרון, הוסיפה טקסט עברי, וחיפשה בהצלחה את שתי צורות הכתיב שנבדקו; היא גם שלפה את מזהי הספר והשורה מהמסמך שנמצא.
+- זו הוכחת היתכנות ראשונית לניתוח/אינדוקס/חיפוש עברית על JVM בלבד. עדיין לא בדיקת Android, לא בדיקת ביצועים, ולא הוכחת תאימות לאינדקס Lucene הרשמי של אוצריא.
+
+השלב הבא הוא לקמפל את אותה שכבת חיפוש כ-Android target, ולאחר מכן להריץ אותה על אמולטור Android 16.
