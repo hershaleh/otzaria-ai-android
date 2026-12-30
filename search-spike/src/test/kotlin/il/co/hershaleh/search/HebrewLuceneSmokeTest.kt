@@ -36,11 +36,11 @@ class HebrewLuceneSmokeTest {
             DirectoryReader.open(directory).use { reader ->
                 val searcher = IndexSearcher(reader)
 
-                val spellingVariant = QueryParser("text", queryAnalyzer).parse("אימא")
+                val spellingVariant = requireNotNull(QueryParser("text", queryAnalyzer).parse("אימא"))
                 val spellingHits = searcher.search(spellingVariant, 10)
                 assertEquals(1L, spellingHits.totalHits.value)
 
-                val typoVariant = QueryParser("text", queryAnalyzer).parse("אנצקלופדיה")
+                val typoVariant = requireNotNull(QueryParser("text", queryAnalyzer).parse("אנצקלופדיה"))
                 val typoHits = searcher.search(typoVariant, 10)
                 assertEquals(1L, typoHits.totalHits.value)
 
