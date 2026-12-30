@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:otzaria_ai/data/otzaria_library_reader.dart';
 import 'package:sqlite3/sqlite3.dart';
@@ -8,33 +10,20 @@ void main() {
 
   setUp(() {
     database = sqlite3.openInMemory();
-    database.execute('''
-      CREATE TABLE schema_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
-      CREATE TABLE category (id INTEGER PRIMARY KEY, title TEXT NOT NULL);
-      CREATE TABLE book (
-        id INTEGER PRIMARY KEY, categoryId INTEGER NOT NULL,
-        title TEXT NOT NULL, heRef TEXT,
-        totalLines INTEGER NOT NULL DEFAULT 0,
-        orderIndex INTEGER NOT NULL DEFAULT 0
-      );
-      CREATE TABLE line (
-        id INTEGER PRIMARY KEY, bookId INTEGER NOT NULL,
-        lineIndex INTEGER NOT NULL, content TEXT NOT NULL,
-        heRef TEXT, tocEntryId INTEGER
-      );
-      CREATE TABLE tocText (id INTEGER PRIMARY KEY, text TEXT NOT NULL);
-      CREATE TABLE tocEntry (
-        id INTEGER PRIMARY KEY, bookId INTEGER NOT NULL, parentId INTEGER,
-        textId INTEGER NOT NULL, level INTEGER NOT NULL, lineId INTEGER
-      );
-    ''');
+    // This is the pinned, unmodified Database.sq from Otzaria/SeforimLibrary.
     database.execute(
-      "INSERT INTO schema_meta(key, value) VALUES ('schema_version', '8')",
+      File('test/fixtures/otzaria_database_schema.sql').readAsStringSync(),
     );
-    database.execute("INSERT INTO category(id, title) VALUES (1, 'תנ״ך')");
+    database.execute('PRAGMA foreign_keys = ON');
+
     database.execute(
-      "INSERT INTO book(id, categoryId, title, heRef, totalLines, orderIndex) "
-      "VALUES (10, 1, 'בראשית', 'בראשית', 2, 1)",
+      "INSERT INTO category(id, title, level, orderIndex) "
+      "VALUES (1, 'תנ״ך', 0, 1)",
+    );
+    database.execute("INSERT INTO source(id, name) VALUES (1, 'Otzaria')");
+    database.execute(
+      "INSERT INTO book(id, categoryId, sourceId, title, heRef, totalLines, orderIndex) "
+      "VALUES (10, 1, 1, 'בראשית', 'בראשית', 2, 1)",
     );
     database.execute(
       "INSERT INTO line(id, bookId, lineIndex, content, heRef) "
@@ -54,8 +43,8 @@ void main() {
 
   tearDown(() => reader.close());
 
-  test('validates schema and reads metadata and counts', () {
-    expect(reader.schemaMetadata['schema_version'], '8');
+  test('opens the complete official schema and reads metadata and counts', () {
+    expect(reader.schemaMetadata, isEmpty);
     expect(reader.bookCount, 1);
     expect(reader.lineCount, 2);
   });
