@@ -13,24 +13,36 @@ build/
 **/local.properties
 **/GeneratedPluginRegistrant.java
 **/captures/
+
+# Signing keys and credentials — NEVER commit these
 *.jks
 *.keystore
 key.properties
+keystore.properties
+signing.properties
+secrets.properties
+*.pem
+*.p12
 
-# IDE
+# IDE / OS
 .idea/
 *.iml
 .vscode/
+.DS_Store
+Thumbs.db
 
-# Local models and library data
+# Large external models and library data
 *.gguf
 *.gguf.*
 models/
 library-data/
+indexes/
+lucene*/
 *.sqlite
 *.sqlite3
 *.db
-
-# OS
-.DS_Store
-Thumbs.db
+*.db-wal
+*.db-shm
+*.zst
+*.tar
+*.zip
